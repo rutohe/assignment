@@ -121,36 +121,45 @@ def read():
 
 @app.route('/read', methods=['POST'])
 def respond_read():
-    posted_id=request.form['id']
+    posted_id = request.form['id']
     
-    query_read_task='''
-    SELECT id,title,done FROM task where id=?
+    query_read_task = '''
+    SELECT id, lectureName, taskName, deadLine, memo, classification, isSubmitted, createdAt 
+    FROM task WHERE id = ?
     '''
     
-    cur=g.db.cursor()
-    cur.execute(query_read_task,[posted_id])
-    tasks=cur.fetchall()
+    cur = g.db.cursor()
+    cur.execute(query_read_task, [posted_id])
+    tasks = cur.fetchall()
+    
     if tasks:
-        deleteBeforeId = "<form method='POST' action='/delete'><input type='hidden' name='id' value='"
-        deleteAfterId =  "' /><input type='submit' value='Delete'/></form>"
-        updateHeader = "<form method='POST' action='/update'>"
-        updateBeforeHidden = "<input type='hidden' name='id' value='"
-        updateAfterHidden = "'/><input type='submit' value='edit'/>"
-        updateFooter = "</form>"
-        updateDone = "<input type='text' id='done' name='done' required value='"
-        updateTitle = "<input type='text' id='title' name='title' required value='"
-        updateFormFooter = "'/>"
-        list_html="<table>"
-        list_html+="<tr><th>ID</th><th>Title</th><th>Done</th></tr>"
+        list_html = "<table border='1'>"
+        list_html += "<tr><th>ID</th><th>講義名</th><th>課題名</th><th>締め切り</th><th>メモ</th><th>科目区分</th><th>提出済</th><th>作成日時</th><th>操作</th></tr>"
+        
         for task in tasks:
-            list_html+="<tr>"+updateHeader+"<td>"+ str(task[0]) + "</td><td>" + updateTitle + str(task[1]) + updateFormFooter + "</td><td>"+ updateDone + str(task[2]) + updateFormFooter + "</td><td>"+ updateBeforeHidden + str(task[0]) + updateAfterHidden +updateFooter + deleteBeforeId + str(task[0]) + deleteAfterId + "</td></tr>"
-        list_html+= "</table>"
+            memo_val = task[4] if task[4] is not None else ""
+            
+            list_html += "<tr>"
+            list_html += "<form method='POST' action='/update'>"
+            list_html += f"<td>{task[0]}<input type='hidden' name='id' value='{task[0]}'/></td>"
+            list_html += f"<td><input type='text' name='lectureName' required value='{task[1]}'/></td>"
+            list_html += f"<td><input type='text' name='taskName' required value='{task[2]}'/></td>"
+            list_html += f"<td><input type='text' name='deadLine' required value='{task[3]}'/></td>"
+            list_html += f"<td><input type='text' name='memo' value='{memo_val}'/></td>"
+            list_html += f"<td><input type='text' name='classification' required value='{task[5]}'/></td>"
+            list_html += f"<td><input type='text' name='isSubmitted' required value='{task[6]}'/></td>"
+            list_html += f"<td>{task[7]}</td>"
+            list_html += "<td><input type='submit' value='edit'/></form>"
+            list_html += f"<form method='POST' action='/delete' style='display:inline;'><input type='hidden' name='id' value='{task[0]}'/><input type='submit' value='Delete'/></form></td>"
+            list_html += "</tr>"
+            
+        list_html += "</table>"
     else:
-        list_html="No record found"
+        list_html = "No record found"
     
     return render_template('read.html',
         record=list_html
-    )        
+    )    
 
 @app.route('/update', methods=['GET'])
 def update():  
@@ -211,18 +220,35 @@ def respond_delete():
 
 @app.route('/list', methods=['GET'])
 def list():
-    query_list_task='''
-    SELECT id,title,done FROM task
+    query_list_task = '''
+    SELECT id, lectureName, taskName, deadLine, memo, classification, isSubmitted, createdAt 
+    FROM task
     '''
     
-    cur=g.db.cursor()
+    cur = g.db.cursor()
     cur.execute(query_list_task)
-    tasks=cur.fetchall()
-    list_html="<table>"
-    list_html+="<tr><th></th><th>ID</th><th>Title</th><th>Done</th></tr>"
+    tasks = cur.fetchall()
+    
+    list_html = "<table border='1'>"
+    list_html += "<tr><th>提出</th><th>ID</th><th>講義名</th><th>課題名</th><th>締め切り</th><th>メモ</th><th>科目区分</th><th>提出状態</th><th>作成日時</th></tr>"
+    
     for task in tasks:
-        list_html+="<tr><td><input type='checkbox' value='" +str(task[2]==1) + "'/></td><td>"+str(task[0]) + "</td><td>" +task[1] + "</td><td>"+ str(task[2]) + "</td></tr>"
-    list_html+="</table>"
+        checked = "checked" if task[6] == 1 else ""
+        memo_val = task[4] if task[4] is not None else ""
+        
+        list_html += "<tr>"
+        list_html += f"<td><input type='checkbox' {checked} disabled/></td>"
+        list_html += f"<td>{task[0]}</td>"
+        list_html += f"<td>{task[1]}</td>"
+        list_html += f"<td>{task[2]}</td>"
+        list_html += f"<td>{task[3]}</td>"
+        list_html += f"<td>{memo_val}</td>"
+        list_html += f"<td>{task[5]}</td>"
+        list_html += f"<td>{task[6]}</td>"
+        list_html += f"<td>{task[7]}</td>"
+        list_html += "</tr>"
+        
+    list_html += "</table>"
     
     return render_template('list.html',
         list=list_html
