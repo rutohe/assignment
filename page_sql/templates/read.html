@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>課題の検索</title>
+</head>
+<body>
+    <h1>課題の検索</h1>
+    
+    <form method="POST" action="/read">
+        課題ID：<input type="text" name="id" required>
+        <input type="submit" value="検索">
+    </form>
+
+    <hr>
+
+    {{ record | safe }}
+</body>
+</html>
