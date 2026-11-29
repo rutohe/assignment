@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>課題登録</title>
+</head>
+<body>
+    <h1>課題登録</h1>
+
+    <p>{{ message }}</p>
+
+    <form method="POST" action="/create">
+
+        <label>講義名：</label>
+        <input type="text" name="lectureName" required>
+        <br><br>
+
+        <label>課題名：</label>
+        <input type="text" name="taskName" required>
+        <br><br>
+
+        <label>締め切り日時：</label>
+        <input type="datetime-local" name="deadLine" required>
+        <br><br>
+
+        <label>メモ：</label>
+        <textarea name="memo"></textarea>
+        <br><br>
+
+        <label>科目区分：</label>
+        <select name="classification" required>
+            <option value="必修">必修</option>
+            <option value="選択必修">選択必修</option>
+            <option value="一般教養">一般教養</option>
+            <option value="教職">教職</option>
+            <option value="その他">その他</option>
+        </select>
+        <br><br>
+
+        <label>提出済み：</label>
+        <input type="checkbox" name="isSubmitted" value="1">
+        <br><br>
+
+        <button type="submit">登録する</button>
+
+    </form>
+
+</body>
+</html>
