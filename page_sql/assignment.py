@@ -188,7 +188,7 @@ def delete(id):
         query_delete_task='''
         DELETE FROM assignment where id=?
         '''
-        
+        # リンクをpostで呼ぶ形
         cur=g.db.cursor()
         cur.execute(query_delete_task,(posted_id))
         g.db.commit()
