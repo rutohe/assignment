@@ -69,8 +69,6 @@ def form_create():
         message=""
     )
 
-
-
 @app.route('/create', methods=['POST'])
 def respond_create():
 
