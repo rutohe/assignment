@@ -1,6 +1,7 @@
 import os
 from flask import Flask, render_template, request, g
 import sqlite3
+from datetime import datetime
 
 DBFILE='todo.sqlite'
 
@@ -61,58 +62,57 @@ with app.app_context():
 def index():
     return render_template('index.html')
 
+
 @app.route('/create', methods=['GET'])
 def form_create():
-    query_list_task='''
-        SELECT id,title,done FROM task
-    '''
-    
-    cur=g.db.cursor()
-    cur.execute(query_list_task)
-    tasks=cur.fetchall()
-    list_html="<table>"
-    list_html+="<tr><th></th><th>ID</th><th>Title</th><th>Done</th></tr>"
-    for task in tasks:
-        list_html+="<tr><td><input type='checkbox' value='" +str(task[2]==1) + "'/></td><td>"+str(task[0]) + "</td><td>" +task[1] + "</td><td>"+ str(task[2]) + "</td></tr>"
-    list_html+="</table>"
     return render_template('create.html',
-        title="Create a ToDo Item",
-        message="",
-        table=list_html
+        message=""
     )
 
 @app.route('/create', methods=['POST'])
 def respond_create():
-    posted_title=request.form['title']
-    
-    query_create_task='''
-    INSERT INTO task (title,done) VALUES (?,?)
+
+    posted_lectureName = request.form['lectureName']
+    posted_taskName = request.form['taskName']
+    posted_deadLine = request.form['deadLine']
+    posted_memo = request.form.get('memo', '')
+    posted_classification = request.form['classification']
+
+    posted_isSubmitted = 'isSubmitted' in request.form
+
+    deadline = datetime.strptime(
+        posted_deadLine, '%Y-%m-%dT%H:%M'
+    ).strftime('%Y/%m/%d/%H/%M')
+
+    createdAt = datetime.now().strftime('%Y/%m/%d/%H/%M/%S')
+
+    query_create_task = '''
+        INSERT INTO task
+        (lectureName, taskName, deadLine, memo,
+         classification, isSubmitted, createdAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     '''
-    
-    cur=g.db.cursor()
-    cur.execute(query_create_task,(posted_title,False))
-    g.db.commit()    
-    
-    query_list_task='''
-        SELECT id,title,done FROM task
-    '''
-    
-    cur=g.db.cursor()
-    cur.execute(query_list_task)
-    tasks=cur.fetchall()
-    list_html="<table>"
-    list_html+="<tr><th>ID</th><th>Title</th><th>Done</th></tr>"
-    for task in tasks:
-        list_html+="<tr><td><input type='checkbox' value='" +str(task[2]==1) + "'/></td><td>"+str(task[0]) + "</td><td>" +task[1] + "</td><td>"+ str(task[2]) + "</td></tr>"
-    list_html+="</table>"
-    message=posted_title + " Created"
+
+    cur = g.db.cursor()
+    cur.execute(query_create_task, (
+        posted_lectureName,
+        posted_taskName,
+        deadline,
+        posted_memo,
+        posted_classification,
+        posted_isSubmitted,
+        createdAt
+    ))
+
+    g.db.commit()
+
+    message = posted_taskName + " Created"
 
     return render_template('create.html',
-        title="Result of Creating a ToDo Item",
-        message=message,
-        table=list_html
+        title="Result of Creating an Assignment",
+        message=message
     )
-    
+
 @app.route('/read', methods=['GET'])
 def read():  
     return render_template('read.html',
