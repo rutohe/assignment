@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Assignment</title>
+    <style>
+        h1,p{
+            text-align:center;
+        }
+        p{
+            color:green;
+        }
+        table{
+            margin:0 auto;
+            width:100%;
+            height:100%;
+        }
+        .lamp{
+            width:16px;
+            height:16px;
+            background-color:lightgray;
+            border-radius:50%;
+            margin:0 auto;
+        }
+        .lamp.checked{
+            background-color:green;
+        }
+        .create-btn{
+            position:fixed;
+            bottom:20px;
+            right:20px;
+            width:60px;
+            height:60px;
+            border:none;
+            background:transparent;
+            font-size:3em;
+            transition:transform .7s;
+        }
+        .create-btn:hover{
+            transform:rotate(180deg);
+        }
+        .table-wrapper{
+            margin:0 auto;
+            width:80%;
+            height:80%;
+        }
+    </style>
+</head>
+<body>
+    <h1>課題管理アプリ</h1>
+    <p>{{message}}</p>
+    {{table | safe}}
+    <form action="/create" method=["GET"]>
+        <button class="create-btn" type="submit">+</button>
+    </form>
+</body>
+</html>

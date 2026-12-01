@@ -58,9 +58,47 @@ with app.app_context():
     init_db()
 #    teardown_request(exception=None)
 
+def getTable():
+    query_list_task = '''
+    SELECT id, lectureName, taskName, deadLine, memo, classification, isSubmitted, createdAt 
+    FROM task
+    '''
+    
+    cur = g.db.cursor()
+    cur.execute(query_list_task)
+    tasks = cur.fetchall()
+    
+    list_html = "<div class='table-wrapper'><table border='1'>"
+    list_html += "<tr><th>提出</th><th>ID</th><th>講義名</th><th>課題名</th><th>締め切り</th><th>メモ</th><th>科目区分</th><th>提出状態</th><th>作成日時</th><th>編集</th><th>削除</th></tr>"
+    
+    for task in tasks:
+        checked = "checked" if task[6] == 1 else ""
+        memo_val = task[4] if task[4] is not None else ""
+        
+        list_html += "<tr>"
+        list_html += f"<td><input type='checkbox' {checked} disabled/></td>"
+        list_html += f"<td>{task[0]}</td>"
+        list_html += f"<td>{task[1]}</td>"
+        list_html += f"<td>{task[2]}</td>"
+        list_html += f"<td>{task[3]}</td>"
+        list_html += f"<td>{memo_val}</td>"
+        list_html += f"<td>{task[5]}</td>"
+        list_html += f"<td>{task[6]}</td>"
+        list_html += f"<td>{task[7]}</td>"
+        list_html += f"<td><form method='GET' action='/update/{task[0]}'><button type='submit'>編集する</button></form></td>"
+        list_html += f"<td><form method='POST' action='/delete/{task[0]}'><button type='submit'>削除する</button></form></td>"
+        list_html += "</tr>"
+        
+    list_html += "</table></div>"
+    return list_html
+
 @app.route('/', methods=['GET'])
 def index():
-    return render_template('index.html')
+    list_html=getTable()
+    return render_template('index.html',
+        message="",
+        table=list_html
+    )
 
 
 @app.route('/create', methods=['GET'])
@@ -78,7 +116,6 @@ def respond_create():
     posted_memo = request.form.get('memo', '')
     posted_classification = request.form['classification']
 
-    posted_isSubmitted = 'isSubmitted' in request.form
 
     deadline = datetime.strptime(
         posted_deadLine, '%Y-%m-%dT%H:%M'
@@ -89,7 +126,7 @@ def respond_create():
     query_create_task = '''
         INSERT INTO task
         (lectureName, taskName, deadLine, memo,
-         classification, isSubmitted, createdAt)
+         classification, isSubmitted,createdAt)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     '''
 
@@ -100,145 +137,85 @@ def respond_create():
         deadline,
         posted_memo,
         posted_classification,
-        posted_isSubmitted,
+        False,
         createdAt
     ))
 
     g.db.commit()
 
     message = posted_taskName + " Created"
-
-    return render_template('create.html',
-        title="Result of Creating an Assignment",
-        message=message
-    )
-
-@app.route('/read', methods=['GET'])
-def read():  
-    return render_template('read.html',
-        record=""
-    )
-
-@app.route('/read', methods=['POST'])
-def respond_read():
-    posted_id = request.form['id']
+    list_html = getTable()
     
+    return render_template('index.html', 
+        message=posted_lectureName + " created",
+        table=list_html
+    )
+
+
+@app.route('/update/<id>', methods=['GET'])
+def update(id):
     query_read_task = '''
     SELECT id, lectureName, taskName, deadLine, memo, classification, isSubmitted, createdAt 
     FROM task WHERE id = ?
     '''
-    
     cur = g.db.cursor()
-    cur.execute(query_read_task, [posted_id])
-    tasks = cur.fetchall()
-    
-    if tasks:
-        list_html = "<table border='1'>"
-        list_html += "<tr><th>ID</th><th>講義名</th><th>課題名</th><th>締め切り</th><th>メモ</th><th>科目区分</th><th>提出済</th><th>作成日時</th><th>操作</th></tr>"
-        
-        for task in tasks:
-            memo_val = task[4] if task[4] is not None else ""
-            
-            list_html += "<tr>"
-            list_html += "<form method='POST' action='/update'>"
-            list_html += f"<td>{task[0]}<input type='hidden' name='id' value='{task[0]}'/></td>"
-            list_html += f"<td><input type='text' name='lectureName' required value='{task[1]}'/></td>"
-            list_html += f"<td><input type='text' name='taskName' required value='{task[2]}'/></td>"
-            list_html += f"<td><input type='text' name='deadLine' required value='{task[3]}'/></td>"
-            list_html += f"<td><input type='text' name='memo' value='{memo_val}'/></td>"
-            list_html += f"<td><input type='text' name='classification' required value='{task[5]}'/></td>"
-            list_html += f"<td><input type='text' name='isSubmitted' required value='{task[6]}'/></td>"
-            list_html += f"<td>{task[7]}</td>"
-            list_html += "<td><input type='submit' value='edit'/></form>"
-            list_html += f"<form method='POST' action='/delete' style='display:inline;'><input type='hidden' name='id' value='{task[0]}'/><input type='submit' value='Delete'/></form></td>"
-            list_html += "</tr>"
-            
-        list_html += "</table>"
-    else:
-        list_html = "No record found"
-    
-    return render_template('read.html',
-        record=list_html
-    )    
-
-@app.route('/update', methods=['GET'])
-def update():  
+    cur.execute(query_read_task, (id))
+    task = cur.fetchall()[0]
     return render_template('update.html',
-        result=""
+        id=task[0],
+        lectureName=task[1],
+        taskName=task[2],
+        deadLine=datetime.strptime(
+            task[3], '%Y/%m/%d/%H/%M'
+        ).strftime('%Y-%m-%dT%H:%M'),
+        memo=task[4],
+        classification=task[5],
+        isSubmitted=task[6],
+        createdAt=task[7]
     )
 
 @app.route('/update/<id>', methods=['POST'])
 def respond_update(id):
-    posted_id=id
     posted_lectureName=request.form['lectureName']
     posted_taskName=request.form['taskName']
     posted_deadLine=request.form['deadLine']
     posted_memo=request.form['memo']
     posted_classification=request.form['classification']    
-    posted_isSubmitted=request.form['isSubmitted']
+    posted_isSubmitted='isSubmitted' in request.form
+    
+    deadline = datetime.strptime(
+        posted_deadLine, '%Y-%m-%dT%H:%M'
+    ).strftime('%Y/%m/%d/%H/%M')
     
     query_update_task='''
     UPDATE task SET lectureName=?,taskName=?,deadLine=?,memo=?,classification=?,isSubmitted=? where id=?
     '''
     
     cur=g.db.cursor()
-    cur.execute(query_update_task,(posted_lectureName,posted_taskName,posted_deadLine,posted_memo,posted_classification,posted_isSubmitted,posted_id))
+    cur.execute(query_update_task,(posted_lectureName,posted_taskName,deadline,posted_memo,posted_classification,posted_isSubmitted,id))
     g.db.commit()
     
-    return render_template('list.html', # 仮置き、listのページのhtmlファイルにする
-        # 必要な引数があれば追加
+    list_html = getTable()
+    
+    return render_template('index.html', 
+        message=posted_lectureName + " updated",
+        table=list_html
     )
     
     
 @app.route('/delete/<id>', methods=['POST'])
-def delete(id):  
-        posted_id=id
-        
-        query_delete_task='''
-        DELETE FROM assignment where id=?
-        '''
-        # リンクをpostで呼ぶ形
-        cur=g.db.cursor()
-        cur.execute(query_delete_task,(posted_id))
-        g.db.commit()
-        return render_template('list.html',
-        )
-
-
-@app.route('/list', methods=['GET'])
-def list():
-    query_list_task = '''
-    SELECT id, lectureName, taskName, deadLine, memo, classification, isSubmitted, createdAt 
-    FROM task
+def delete(id):        
+    query_delete_task='''
+    DELETE FROM task where id=?
     '''
-    
-    cur = g.db.cursor()
-    cur.execute(query_list_task)
-    tasks = cur.fetchall()
-    
-    list_html = "<table border='1'>"
-    list_html += "<tr><th>提出</th><th>ID</th><th>講義名</th><th>課題名</th><th>締め切り</th><th>メモ</th><th>科目区分</th><th>提出状態</th><th>作成日時</th></tr>"
-    
-    for task in tasks:
-        checked = "checked" if task[6] == 1 else ""
-        memo_val = task[4] if task[4] is not None else ""
-        
-        list_html += "<tr>"
-        list_html += f"<td><input type='checkbox' {checked} disabled/></td>"
-        list_html += f"<td>{task[0]}</td>"
-        list_html += f"<td>{task[1]}</td>"
-        list_html += f"<td>{task[2]}</td>"
-        list_html += f"<td>{task[3]}</td>"
-        list_html += f"<td>{memo_val}</td>"
-        list_html += f"<td>{task[5]}</td>"
-        list_html += f"<td>{task[6]}</td>"
-        list_html += f"<td>{task[7]}</td>"
-        list_html += "</tr>"
-        
-    list_html += "</table>"
-    
-    return render_template('list.html',
-        list=list_html
+
+    cur=g.db.cursor()
+    cur.execute(query_delete_task,(id))
+    g.db.commit()
+    list_html = getTable()
+    return render_template('index.html',
+        message="deleted",
+        table=list_html
     )
 
 # お約束
