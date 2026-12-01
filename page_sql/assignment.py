@@ -167,56 +167,43 @@ def update():
         result=""
     )
 
-@app.route('/update', methods=['POST'])
-def respond_update():
-    posted_id=request.form['id']
-    posted_title=request.form['title']
-    posted_done=request.form['done'].lower() in ['true','1','t','y','yes']
+@app.route('/update/<id>', methods=['POST'])
+def respond_update(id):
+    posted_id=id
+    posted_lectureName=request.form['lectureName']
+    posted_taskName=request.form['taskName']
+    posted_deadLine=request.form['deadLine']
+    posted_memo=request.form['memo']
+    posted_classification=request.form['classification']    
+    posted_isSubmitted=request.form['isSubmitted']
     
     query_update_task='''
-    UPDATE task SET title=?,done=? where id=?
+    UPDATE task SET lectureName=?,taskName=?,deadLine=?,memo=?,classification=?,isSubmitted=? where id=?
     '''
     
     cur=g.db.cursor()
-    cur.execute(query_update_task,(posted_title,posted_done,posted_id))
+    cur.execute(query_update_task,(posted_lectureName,posted_taskName,posted_deadLine,posted_memo,posted_classification,posted_isSubmitted,posted_id))
     g.db.commit()
     
-    if cur.rowcount>0:
-        list_html="Updated or Unchanged"
-    else:
-        list_html="No record found"
-    
-    return render_template('update.html',
-        result=list_html
+    return render_template('list.html', # 仮置き、listのページのhtmlファイルにする
+        # 必要な引数があれば追加
     )
     
     
-@app.route('/delete', methods=['GET'])
-def delete():  
-    return render_template('delete.html',
-        result=""
-    )
+@app.route('/delete/<id>', methods=['POST'])
+def delete(id):  
+        posted_id=id
+        
+        query_delete_task='''
+        DELETE FROM assignment where id=?
+        '''
+        # リンクをpostで呼ぶ形
+        cur=g.db.cursor()
+        cur.execute(query_delete_task,(posted_id))
+        g.db.commit()
+        return render_template('list.html',
+        )
 
-@app.route('/delete', methods=['POST'])
-def respond_delete():
-    posted_id=request.form['id']
-    
-    query_delete_task='''
-    DELETE FROM task where id=?
-    '''
-    
-    cur=g.db.cursor()
-    cur.execute(query_delete_task,[posted_id])
-    g.db.commit()
-    
-    if cur.rowcount>0:
-        list_html="Deleted"
-    else:
-        list_html="No record found"
-    
-    return render_template('delete.html',
-        result=list_html
-    )
 
 @app.route('/list', methods=['GET'])
 def list():
